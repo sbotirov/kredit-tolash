@@ -9,27 +9,24 @@ Requires Node.js 18+ (`node -v`; install with `brew install node` if missing).
 1. **Bot:** create with @BotFather (`/newbot`) or use an existing one.
 2. **Enable Serverless:** @BotFather → your bot → Serverless. If not available, use "Get access to Serverless".
    Then **CLI Access → Access token** (this is a separate token, not the bot token).
-3. **Scaffold the Serverless project** next to this repo (or merge into it):
+3. **The Serverless project is already in this repo** (merged from `npm create @tgcloud/bot`, CLI 0.3.x):
+   `package.json` (CLI as devDependency), `tgcloud.jsonc` with `"static": { "source": "dist" }`,
+   `tgcloud/` (`schema.js` empty, `handlers/message.js` answers `/start` only, stores nothing).
+   `.tgcloud/` (CLI state + credentials) is git-ignored — never commit it.
+4. **Install and link the bot** (once per machine; `login` needs an interactive terminal):
    ```bash
-   npm create @tgcloud/bot
-   cd <created-folder>
-   npx tgcloud login          # paste the CLI access token
+   cd ~/Projects/MVP/kredit-tolash
+   npm install
+   npx tgcloud login          # paste the CLI access token (app<id>:<secret>)
    ```
-4. **Bring the front-end in:** copy this repo's `dist/` into the scaffold root (next to the `tgcloud/` folder),
-   or move the scaffold files into this repo. Keep one git repo.
-5. **Enable static hosting** in `tgcloud.jsonc`:
-   ```jsonc
-   "static": { "source": "dist" }
-   ```
-   Optional: `"spa": false` (single page, not needed). Do **not** add `X-Frame-Options`.
-6. ⚠️ **Handlers:** the scaffold may include a sample bot handler. Keep it if it answers `/start`;
-   otherwise a static-only project should work (`npx tgcloud push dist/`). Check with `npx tgcloud status`.
-   A full `push` mirrors the folder — if you delete module files, deployed modules are removed.
+   For CI use the `TGCLOUD_TOKEN` env var instead (never written to disk).
+5. Check what will be deployed: `npx tgcloud status`. Do **not** add `X-Frame-Options`.
 
 ## Every deploy
 ```bash
 python3 tests/ux_test.py      # must print ALL PASSED
-npx tgcloud push              # or: npx tgcloud push dist/   (static only)
+npx tgcloud push              # modules + dist/; or: npx tgcloud push dist/  (static only)
+# shortcut: npm run deploy     (test, then push)
 ```
 `push` prints the site address: `https://app<app_id>.tgcloud.ai/`.
 
