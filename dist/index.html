@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kredit to'lash</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f3f5);
+    --text: var(--tg-theme-text-color, #111111);
+    --hint: var(--tg-theme-hint-color, #8a8f98);
+    --btn: var(--tg-theme-button-color, #2a7de1);
+    --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    --card: var(--tg-theme-section-bg-color, var(--bg));
+    --warn: #d98a00;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg2);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    overflow-anchor:none}
+  .wrap{max-width:720px;margin:0 auto;padding:16px 14px calc(24px + env(safe-area-inset-bottom));}
+  header h1{font-size:22px;margin:4px 2px 2px;font-weight:700;letter-spacing:-.2px}
+  header p{margin:0 2px 14px;color:var(--hint);font-size:14px;line-height:1.35}
+
+  .search{position:relative;margin-bottom:14px}
+  .search input{width:100%;border:0;outline:0;border-radius:12px;padding:11px 14px 11px 38px;
+    background:var(--card);color:var(--text);font-size:16px;-webkit-appearance:none;appearance:none}
+  .search input::placeholder{color:var(--hint)}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--hint)}
+
+  .section{font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--hint);margin:6px 4px 8px}
+
+  /* So'nggi ishlatilganlar: bitta qatorli gorizontal lenta, balandligi doim bir xil */
+  #recent{display:none;margin-bottom:16px}
+  #recent.on{display:block}
+  .strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 4px;
+    margin:0 -14px;padding-left:14px;padding-right:14px;scrollbar-width:none;overscroll-behavior-x:contain}
+  .strip::-webkit-scrollbar{display:none}
+  .chip{flex:none;width:84px;scroll-snap-align:start;background:var(--card);border:0;border-radius:14px;
+    padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit;font:inherit;
+    cursor:pointer;transition:transform .08s ease}
+  .chip:active{transform:scale(.95)}
+  .chip .avatar{width:40px;height:40px;border-radius:11px;font-size:15px}
+  .chip .name{font-size:12px;font-weight:600;line-height:1.15;max-width:100%;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+
+  /* Asosiy grid: doim to'liq alifbo ro'yxati, hech qachon qayta tartiblanmaydi */
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  @media (min-width:480px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .tile{position:relative;background:var(--card);border:0;border-radius:16px;padding:14px 8px 12px;
+    display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;color:inherit;
+    font:inherit;text-align:center;transition:transform .08s ease}
+  .tile:active{transform:scale(.96)}
+  .avatar{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;
+    font-weight:700;font-size:18px;color:#fff;letter-spacing:.3px;flex:none}
+  .name{font-size:14px;font-weight:600;line-height:1.2;word-break:break-word}
+  .domain{font-size:11px;color:var(--hint);line-height:1.2;max-width:100%;display:flex;align-items:center;gap:3px}
+  .domain svg{width:10px;height:10px;flex:none;fill:var(--hint)}
+  .dtext{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
+  /* Qaytganda foydalanuvchi qaysi bankdan qaytganini ko'rsin */
+  .flash{animation:flash 1.2s ease-out}
+  @keyframes flash{0%{box-shadow:0 0 0 3px color-mix(in srgb,var(--btn) 55%,transparent)}100%{box-shadow:0 0 0 3px transparent}}
+
+  .empty{color:var(--hint);text-align:center;padding:28px 10px;font-size:14px}
+
+  .note{margin-top:18px;background:var(--card);border-radius:14px;padding:12px 14px;font-size:13px;
+    color:var(--hint);line-height:1.45;display:flex;gap:10px}
+  .note svg{width:18px;height:18px;flex:none;stroke:var(--warn);margin-top:1px}
+  .note b{color:var(--text);font-weight:600}
+
+  /* Tasdiqlash oynasi */
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:10;
+    opacity:0;pointer-events:none;transition:opacity .18s ease}
+  .sheet-bg.on{opacity:1;pointer-events:auto}
+  .sheet{width:100%;max-width:720px;margin:0 auto;background:var(--bg);border-radius:18px 18px 0 0;
+    padding:18px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s ease}
+  .sheet-bg.on .sheet{transform:none}
+  .sheet h2{margin:0 0 6px;font-size:18px}
+  .sheet .url{font-size:14px;color:var(--text);background:var(--bg2);border-radius:10px;padding:10px 12px;
+    margin:10px 0 12px;display:flex;gap:8px;align-items:center;word-break:break-all}
+  .sheet .url svg{width:14px;height:14px;flex:none;fill:#2e9d4f}
+  .sheet p{margin:0 0 14px;color:var(--hint);font-size:13px;line-height:1.4}
+  .row{display:flex;gap:10px}
+  .btn{flex:1;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:600;cursor:pointer}
+  .btn.primary{background:var(--btn);color:var(--btn-text)}
+  .btn.ghost{background:var(--bg2);color:var(--text)}
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Kredit to'lash</h1>
+    <p>Bankni tanlang: uning rasmiy to'lov sahifasi ochiladi. Kredit kodi va karta faqat bank sahifasida kiritiladi.</p>
+  </header>
+
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Bank nomi" autocomplete="off" enterkeyhint="search" aria-label="Bank qidirish">
+  </div>
+
+  <section id="recent" aria-label="So'nggi ishlatilgan">
+    <div class="section">So'nggi ishlatilgan</div>
+    <div class="strip" id="recentStrip"></div>
+  </section>
+
+  <section aria-label="Barcha banklar">
+    <div class="section" id="allTitle">Barcha banklar</div>
+    <div id="all"></div>
+  </section>
+
+  <div class="note">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/></svg>
+    <div><b>Kredit — bu qarz.</b> Iloji boricha kreditsiz yashashga harakat qiling. Agar olgan bo'lsangiz, to'lovni o'z vaqtida qiling: kechiktirilgan har bir to'lov penya va buzilgan kredit tarixiga olib keladi.</div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sheetBg" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle">Bank sahifasi</h2>
+    <div class="url"><svg viewBox="0 0 24 24"><path d="M17 9h-1V7a4 4 0 1 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 1 1 4 0v2h-4V7Z"/></svg><span id="sheetUrl"></span></div>
+    <p id="sheetNote"></p>
+    <div class="row">
+      <button class="btn ghost" id="cancelBtn">Bekor qilish</button>
+      <button class="btn primary" id="openBtn">Ochish</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   BANKLAR RO'YXATI
+   Yangi bank qo'shish uchun shu massivga bitta qator qo'shing.
+   Faqat o'zingiz tekshirgan, bankning RASMIY domenidagi sahifani qo'shing.
+   ============================================================ */
+const BANKS = [
+  {
+    id: "kapitalbank",
+    name: "Kapitalbank",
+    url: "https://payloan.kapitalbank.uz/",
+    note: "Kredit kodini kiriting. Humo va Uzcard kartalari qabul qilinadi."
+  },
+  {
+    id: "turonbank",
+    name: "Turonbank",
+    url: "https://cabinet.turonbank.uz/",
+    note: "Bank saytidagi \"Kredit to'lovlar\" bo'limi."
+  }
+];
+
+/* ============================================================ */
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTelegram = !!(tg && tg.platform && tg.platform !== "unknown");
+const RECENT_KEY = "recent_v1";
+const ANCHOR_KEY = "anchor_v1";      // sessionStorage: webview qayta yuklansa joyni tiklash uchun
+const RECENT_MAX = 6;
+
+let recent = {};          // { bankId: oxirgi ochilgan vaqt }
+let pending = null;       // tasdiqlash oynasidagi bank
+let away = null;          // bank sahifasiga ketilganda: { id, anchor }
+
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
+/* ---------- Qurilmadagi xotira: Telegram DeviceStorage, bo'lmasa localStorage ---------- */
+const store = {
+  hasDevice() {
+    try { return !!(tg && tg.DeviceStorage && tg.isVersionAtLeast && tg.isVersionAtLeast("9.0")); }
+    catch (e) { return false; }
+  },
+  get(key) {
+    return new Promise(resolve => {
+      if (this.hasDevice()) {
+        try { tg.DeviceStorage.getItem(key, (err, val) => resolve(err ? null : val)); return; } catch (e) {}
+      }
+      try { resolve(localStorage.getItem(key)); } catch (e) { resolve(null); }
+    });
+  },
+  set(key, val) {
+    if (this.hasDevice()) { try { tg.DeviceStorage.setItem(key, val, () => {}); return; } catch (e) {} }
+    try { localStorage.setItem(key, val); } catch (e) {}
+  }
+};
+const session = {
+  get(k){ try { return JSON.parse(sessionStorage.getItem(k)); } catch(e){ return null; } },
+  set(k,v){ try { sessionStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
+  del(k){ try { sessionStorage.removeItem(k); } catch(e){} }
+};
+
+/* ---------- Yordamchilar ---------- */
+const PALETTE = ["#3E7BFA","#12A38A","#E2683C","#8C5BD8","#D4428B","#2F9E44","#C98A0B","#1C8CB8","#B5463A","#5866D6"];
+function colorFor(id){ let h=0; for (const c of id) h=(h*31+c.charCodeAt(0))>>>0; return PALETTE[h%PALETTE.length]; }
+function initials(name){
+  const p = name.replace(/[^A-Za-zÀ-ÿʻʼ'’\s-]/g,"").split(/[\s-]+/).filter(Boolean);
+  return ((p[0]||"?")[0] + (p[1] ? p[1][0] : (p[0]||"")[1]||"")).toUpperCase();
+}
+function host(url){ try { return new URL(url).hostname; } catch(e){ return url; } }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+const byName = (a, b) => a.name.localeCompare(b.name, "uz", { sensitivity: "base" });
+const LOCK = '<svg viewBox="0 0 24 24"><path d="M17 9h-1V7a4 4 0 1 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 1 1 4 0v2h-4V7Z"/></svg>';
+
+/* ---------- Chizish ---------- */
+function renderRecent(){
+  const q = document.getElementById("q").value.trim();
+  const list = BANKS.filter(b => recent[b.id]).sort((a,b) => recent[b.id] - recent[a.id]).slice(0, RECENT_MAX);
+  const sec = document.getElementById("recent");
+  // Birinchi kirishda va qidiruv paytida blok ko'rinmaydi
+  const show = list.length > 0 && !q;
+  sec.classList.toggle("on", show);
+  document.getElementById("allTitle").style.display = show || q ? "" : "none";
+  if (!show) return;
+  const strip = document.getElementById("recentStrip");
+  strip.innerHTML = list.map(b => `
+    <button class="chip" data-id="${esc(b.id)}" aria-label="${esc(b.name)}">
+      <span class="avatar" style="background:${colorFor(b.id)}">${esc(initials(b.name))}</span>
+      <span class="name">${esc(b.name)}</span>
+    </button>`).join("");
+  strip.scrollLeft = 0;   // eng oxirgisi doim ko'rinib tursin
+}
+
+function renderAll(){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const list = BANKS.filter(b => !q || b.name.toLowerCase().includes(q) || host(b.url).includes(q)).sort(byName);
+  const el = document.getElementById("all");
+  document.getElementById("allTitle").textContent = q ? "Qidiruv natijalari" : "Barcha banklar";
+  if (!list.length) { el.innerHTML = `<div class="empty">Hech narsa topilmadi</div>`; return; }
+  el.innerHTML = `<div class="grid">${list.map(b => `
+    <button class="tile" data-id="${esc(b.id)}" aria-label="${esc(b.name)}">
+      <span class="avatar" style="background:${colorFor(b.id)}">${esc(initials(b.name))}</span>
+      <span class="name">${esc(b.name)}</span>
+      <span class="domain">${LOCK}<span class="dtext">${esc(host(b.url))}</span></span>
+    </button>`).join("")}</div>`;
+}
+
+function render(){ renderAll(); renderRecent(); }
+
+/* ---------- Scroll joyini saqlash (anchor) ----------
+   Piksel emas, element saqlanadi: "qaysi bank ekranning qayerida edi".
+   Tepada "So'nggi" bloki paydo bo'lsa ham, foydalanuvchi o'sha joyni ko'radi. */
+function captureAnchor(tappedId){
+  if (window.scrollY < 8) return { atTop: true };
+  const tiles = [...document.querySelectorAll("#all .tile")];
+  let el = tiles.find(t => t.dataset.id === tappedId);
+  const vis = r => r.bottom > 0 && r.top < window.innerHeight;
+  if (!el || !vis(el.getBoundingClientRect())) el = tiles.find(t => vis(t.getBoundingClientRect()));
+  if (!el) return { atTop: false, y: window.scrollY };
+  return { atTop: false, id: el.dataset.id, top: el.getBoundingClientRect().top, y: window.scrollY };
+}
+function restoreAnchor(a){
+  if (!a) return;
+  if (a.atTop) { window.scrollTo(0, 0); return; }  // tepada bo'lsa, yangi "So'nggi" bloki ko'rinsin
+  const el = a.id && document.querySelector(`#all .tile[data-id="${CSS.escape(a.id)}"]`);
+  if (el) window.scrollBy(0, el.getBoundingClientRect().top - a.top);
+  else if (typeof a.y === "number") window.scrollTo(0, a.y);
+}
+function flashTile(id){
+  const el = document.querySelector(`#all .tile[data-id="${CSS.escape(id)}"]`);
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > window.innerHeight) return;
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+}
+
+/* ---------- Tasdiqlash oynasi ---------- */
+function askOpen(bank){
+  pending = bank;
+  document.getElementById("sheetTitle").textContent = bank.name;
+  document.getElementById("sheetUrl").textContent = host(bank.url);
+  document.getElementById("sheetNote").textContent =
+    (bank.note ? bank.note + " " : "") + "Sahifa bankning o'ziga tegishli. To'lov va karta ma'lumotlari faqat u yerda kiritiladi.";
+  const bg = document.getElementById("sheetBg");
+  bg.classList.add("on"); bg.setAttribute("aria-hidden","false");
+  document.getElementById("openBtn").focus({ preventScroll: true });
+  if (inTelegram && tg.BackButton) { try { tg.BackButton.show(); } catch(e){} }  // Telegram "orqaga" oynani yopadi
+  haptic("impact");
+}
+function closeSheet(){
+  const bg = document.getElementById("sheetBg");
+  bg.classList.remove("on"); bg.setAttribute("aria-hidden","true");
+  pending = null;
+  if (inTelegram && tg.BackButton) { try { tg.BackButton.hide(); } catch(e){} }
+}
+
+/* ---------- Bankni ochish va qaytish ---------- */
+function openBank(bank){
+  const anchor = captureAnchor(bank.id);
+  away = { id: bank.id, anchor };
+  session.set(ANCHOR_KEY, { ...away, ts: Date.now() });
+
+  recent[bank.id] = Date.now();
+  const keep = Object.entries(recent).sort((a,b) => b[1]-a[1]).slice(0, RECENT_MAX);
+  recent = Object.fromEntries(keep);
+  store.set(RECENT_KEY, JSON.stringify(recent));
+  // Ekran hozir o'zgartirilmaydi: foydalanuvchi ketayotganda hech narsa sakramasin.
+  // Yangilanish qaytganda qilinadi (onReturn).
+
+  haptic("success");
+  if (inTelegram && typeof tg.openLink === "function") tg.openLink(bank.url);
+  else window.open(bank.url, "_blank", "noopener");
+
+  // Ba'zi platformalarda "qaytish" hodisasi kelmasligi mumkin — zaxira
+  setTimeout(() => { if (away && document.visibilityState === "visible" && document.hasFocus()) onReturn(); }, 2500);
+}
+
+function onReturn(){
+  if (!away) return;
+  const { id, anchor } = away;
+  away = null;
+  render();
+  restoreAnchor(anchor);
+  requestAnimationFrame(() => flashTile(id));
+  session.del(ANCHOR_KEY);
+}
+
+function haptic(kind){
+  try {
+    if (!tg || !tg.HapticFeedback) return;
+    if (kind === "success") tg.HapticFeedback.notificationOccurred("success");
+    else tg.HapticFeedback.impactOccurred("light");
+  } catch(e){}
+}
+
+/* ---------- Hodisalar ---------- */
+function onPick(e){
+  const t = e.target.closest("[data-id]"); if (!t) return;
+  const bank = BANKS.find(b => b.id === t.dataset.id); if (bank) askOpen(bank);
+}
+document.getElementById("all").addEventListener("click", onPick);
+document.getElementById("recentStrip").addEventListener("click", onPick);
+
+const q = document.getElementById("q");
+q.addEventListener("input", () => { render(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") q.blur(); });   // klaviatura yopilsin
+
+document.getElementById("cancelBtn").addEventListener("click", closeSheet);
+document.getElementById("sheetBg").addEventListener("click", e => { if (e.target.id === "sheetBg") closeSheet(); });
+document.getElementById("openBtn").addEventListener("click", () => { const b = pending; closeSheet(); if (b) openBank(b); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && pending) closeSheet(); });
+
+// Qaytish: Telegram "activated" (Bot API 8.0+), brauzerda visibility/focus
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") onReturn(); });
+window.addEventListener("focus", onReturn);
+window.addEventListener("pageshow", onReturn);
+if (tg) {
+  try { tg.onEvent("activated", onReturn); } catch(e){}
+  try { tg.BackButton && tg.BackButton.onClick(closeSheet); } catch(e){}
+}
+
+/* ---------- Ishga tushirish ---------- */
+(async function init(){
+  if (inTelegram) {
+    try { tg.ready(); tg.expand(); } catch(e){}
+    try { tg.setHeaderColor("secondary_bg_color"); tg.setBackgroundColor("secondary_bg_color"); } catch(e){}
+    try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){}  // gridni scroll qilganda ilova tasodifan yopilmasin
+  }
+  try {
+    const raw = await store.get(RECENT_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    recent = Object.fromEntries(Object.entries(obj)
+      .filter(([id, ts]) => BANKS.some(b => b.id === id) && typeof ts === "number"));
+  } catch(e){ recent = {}; }
+  render();
+
+  // Agar webview bank sahifasida turganda qayta yuklangan bo'lsa — o'sha joyga qaytaramiz
+  const saved = session.get(ANCHOR_KEY);
+  if (saved && Date.now() - saved.ts < 30 * 60 * 1000) {
+    restoreAnchor(saved.anchor);
+    requestAnimationFrame(() => flashTile(saved.id));
+  }
+  session.del(ANCHOR_KEY);
+})();
+</script>
+</body>
+</html>
