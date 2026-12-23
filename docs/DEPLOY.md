@@ -32,9 +32,12 @@ npx tgcloud push              # modules + dist/; or: npx tgcloud push dist/  (st
 Live since 2026-12-23: **https://app9107607820.tgcloud.ai/** (app9107607820).
 
 ## Connect the Mini App to the bot (first deploy only)
-@BotFather → bot → **Bot Settings → Configure Mini App / Main Mini App** → set the URL printed by `push`.
-Optionally also set the **Menu Button** to open the same URL.
-Then in Telegram: open the bot → "Open" / menu button → app loads.
+@BotFather → your bot → **Settings → Mini Apps → Main App** → set the URL printed by `push`.
+- **Launch Mode: Fullsize** (not Fullscreen): `dist/index.html` has no top safe-area padding, so in
+  Fullscreen the header can end up under Telegram's buttons / the status bar.
+- Save. Then in Telegram: open the bot → **Open App** → app loads.
+
+Current setup (2026-12-23): bot **@kredit_tolash_bot**, Main App URL `https://app9107607820.tgcloud.ai/`.
 
 ## Post-deploy check (on a real phone, iOS + Android if possible)
 - [ ] App opens, light/dark theme correct
