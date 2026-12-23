@@ -11,7 +11,7 @@ Requires Node.js 18+ (`node -v`; install with `brew install node` if missing).
    Then **CLI Access → Access token** (this is a separate token, not the bot token).
 3. **The Serverless project is already in this repo** (merged from `npm create @tgcloud/bot`, CLI 0.3.x):
    `package.json` (CLI as devDependency), `tgcloud.jsonc` with `"static": { "source": "dist" }`,
-   `tgcloud/` (`schema.js` empty, `handlers/message.js` answers `/start` only, stores nothing).
+   `tgcloud/` (`schema.js` empty, `handlers/message.js` answers `/start` with an Ochish button, `lib/app.js` holds the app URL, `tasks/setupMenu.js` sets the menu button; nothing is stored).
    `.tgcloud/` (CLI state + credentials) is git-ignored — never commit it.
 4. **Install and link the bot** (once per machine; `login` needs an interactive terminal):
    ```bash
@@ -36,6 +36,11 @@ Live since 2026-12-23: **https://app9107607820.tgcloud.ai/** (app9107607820).
 - **Launch Mode: Fullsize** (not Fullscreen): `dist/index.html` has no top safe-area padding, so in
   Fullscreen the header can end up under Telegram's buttons / the status bar.
 - Save. Then in Telegram: open the bot → **Open App** → app loads.
+
+**Bot buttons (set by code, not BotFather):**
+- `/start` reply carries an inline **Ochish** button that opens the Mini App (`tgcloud/handlers/message.js`).
+- The menu button (bottom left, next to the message field) is set for all chats by a one-off task:
+  `npx tgcloud run tasks/setupMenu` (uses `setChatMenuButton`; run again if `APP_URL` in `tgcloud/lib/app.js` changes).
 
 Current setup (2026-12-23): bot **@kredit_tolash_bot**, Main App URL `https://app9107607820.tgcloud.ai/`.
 
