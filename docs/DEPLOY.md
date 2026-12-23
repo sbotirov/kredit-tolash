@@ -29,6 +29,7 @@ npx tgcloud push              # modules + dist/; or: npx tgcloud push dist/  (st
 # shortcut: npm run deploy     (test, then push)
 ```
 `push` prints the site address: `https://app<app_id>.tgcloud.ai/`.
+Live since 2026-12-23: **https://app9107607820.tgcloud.ai/** (app9107607820).
 
 ## Connect the Mini App to the bot (first deploy only)
 @BotFather → bot → **Bot Settings → Configure Mini App / Main Mini App** → set the URL printed by `push`.
