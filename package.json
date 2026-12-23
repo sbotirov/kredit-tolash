@@ -1,0 +1,12 @@
+{
+  "name": "kredit-tolash",
+  "private": true,
+  "devDependencies": {
+    "@tgcloud/cli": "^0.3.0"
+  },
+  "scripts": {
+    "test": "python3 tests/ux_test.py",
+    "deploy": "python3 tests/ux_test.py && tgcloud push",
+    "status": "tgcloud status"
+  }
+}

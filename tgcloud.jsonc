@@ -1,0 +1,8 @@
+{
+  // Mini App front-end: the single static page in dist/ (no build step).
+  // Served at https://app<app_id>.tgcloud.ai/ — set that URL in @BotFather.
+  "static": {
+    "source": "dist"
+  },
+  "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json"
+}
